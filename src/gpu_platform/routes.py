@@ -196,12 +196,23 @@ async def create_tenant(req: TenantCreateRequest):
     """Register a new tenant."""
     assert _registry is not None
 
+    # Public product vocabulary uses bronze/silver/gold (see docs/PRODUCT.md).
+    # The internal Tier enum predates that vocabulary, so we alias on the
+    # API edge to avoid a wide refactor of the allocator + pricing engine.
+    _TIER_ALIAS = {
+        "bronze": "free",
+        "silver": "pro",
+        "gold": "enterprise",
+    }
+    tier_value = _TIER_ALIAS.get(req.tier.lower(), req.tier)
+
     try:
-        tier = Tier(req.tier)
+        tier = Tier(tier_value)
     except ValueError:
+        accepted = [t.value for t in Tier] + list(_TIER_ALIAS.keys())
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid tier '{req.tier}'. Must be one of: {[t.value for t in Tier]}",
+            detail=f"Invalid tier '{req.tier}'. Must be one of: {accepted}",
         )
 
     tenant = Tenant.create(

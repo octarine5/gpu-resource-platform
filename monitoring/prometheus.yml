@@ -1,0 +1,51 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+  external_labels:
+    service: "gpu-resource-platform"
+
+scrape_configs:
+  - job_name: "gpu-resource-platform"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["service:8000"]  # docker-compose service name
+        labels:
+          env: local
+
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+# Alert rules — paste under rule_files: ["alerts.yml"] when extracted.
+# Inlined here as a starter for the audit.
+#
+# groups:
+#   - name: slo
+#     rules:
+#       - alert: GoldTierP99Latency
+#         expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{path="/inference",tier="gold"}[5m])) by (le)) > 0.050
+#         for: 5m
+#         labels: { severity: page, tier: gold }
+#         annotations: { summary: "gold-tier p99 /inference > 50ms for 5m" }
+#       - alert: SilverTierP99Latency
+#         expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{path="/inference",tier="silver"}[5m])) by (le)) > 0.150
+#         for: 10m
+#         labels: { severity: page, tier: silver }
+#         annotations: { summary: "silver-tier p99 /inference > 150ms for 10m" }
+#       - alert: HighErrorRate
+#         expr: |
+#           sum(rate(http_requests_total{status=~"5.."}[5m]))
+#             / sum(rate(http_requests_total[5m])) > 0.0005
+#         for: 5m
+#         labels: { severity: page }
+#         annotations: { summary: "error rate > 0.05% for 5m" }
+#       - alert: GpuUnderUtilised
+#         expr: avg_over_time(gpu_fleet_utilization_average[30m]) < 0.5
+#         for: 30m
+#         labels: { severity: warn }
+#         annotations: { summary: "fleet GPU util < 50% for 30m — drain idle servers" }
+#       - alert: GpuSaturated
+#         expr: avg_over_time(gpu_fleet_utilization_average[10m]) > 0.9
+#         for: 10m
+#         labels: { severity: page }
+#         annotations: { summary: "fleet GPU util > 90% for 10m — scale up" }
